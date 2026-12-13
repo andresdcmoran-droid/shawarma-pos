@@ -101,7 +101,7 @@
     const prior=String(this.selectedPreset||'');
     if(preset==='con-todo') {
       INGREDIENTS_CONFIG.forEach(i=>this.ingredientPreferences[i.id]=i.id!=='picante');
-      this.selectedPreset=prior==='bowl'?'bowl':'con-todo';
+      this.selectedPreset='con-todo';
       const txt=$('preset-ninos')?.querySelector('.preset-txt-main');if(txt)txt.textContent='Pan y proteína';
     }
     if(preset==='bowl'){

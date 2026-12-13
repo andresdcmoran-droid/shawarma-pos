@@ -2872,6 +2872,7 @@ body.premium-ui.theme-day .kds-command-dock .kds-filter-tab:not(.active):hover {
     gap: 7px !important;
   }
   body.premium-ui #kds-cards-grid .p-ticket-actions-bar {
+    grid-template-columns: 1.24fr 0.94fr 0.70fr 1.12fr !important;
     gap: 4px !important;
   }
   body.premium-ui #kds-cards-grid .p-kds-tool-btn {
@@ -2879,6 +2880,7 @@ body.premium-ui.theme-day .kds-command-dock .kds-filter-tab:not(.active):hover {
     padding: 0 3px !important;
     font-size: 10px !important;
     gap: 3px !important;
+    white-space: nowrap !important;
   }
   body.premium-ui #kds-cards-grid .p-kds-tool-btn svg {
     width: 11px !important;

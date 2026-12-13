@@ -4,6 +4,26 @@
  const app=window.app,proto=Object.getPrototypeOf(app),s=window.ShawarmaService,ui=window.ShawarmaPremium;
  const {esc}=ui,$=id=>document.getElementById(id),copy=x=>JSON.parse(JSON.stringify(x));
  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+ let _exportLibsPromise=null;
+ function loadScriptOnce(src){
+   return new Promise((resolve,reject)=>{
+     const sEl=document.createElement('script');
+     sEl.src=src;sEl.async=true;
+     sEl.onload=()=>resolve();
+     sEl.onerror=()=>reject(new Error('No se pudo cargar '+src));
+     document.head.appendChild(sEl);
+   });
+ }
+ function ensureExportLibs(){
+   if(window.JSZip&&window.ShawarmaWorkbookTemplate)return Promise.resolve();
+   if(!_exportLibsPromise){
+     _exportLibsPromise=(async()=>{
+       if(!window.JSZip)await loadScriptOnce('vendor/jszip.min.js');
+       if(!window.ShawarmaWorkbookTemplate)await loadScriptOnce('js/report-template.js?v=20260904-v6');
+     })().catch(err=>{_exportLibsPromise=null;throw err;});
+   }
+   return _exportLibsPromise;
+ }
  const elements=(node,name)=>[...node.getElementsByTagNameNS(ns,name)];
  const col=i=>String.fromCharCode(65+i);
  function readArchives(){const raw=localStorage.getItem('shawarma_event_vault_archives');if(!raw)return [];const value=JSON.parse(raw);if(!Array.isArray(value))throw Error('Invalid archive');return value;}
@@ -340,6 +360,7 @@ recalc();renderOrders();
 </script></body></html>`;
  }
  async function makeWorkbook(snapshot){
+   await ensureExportLibs();
    const {db,meta,costs}=snapshot,summary=s.summarize(db),rows=summary.rows,last=Math.max(8,rows.length+7),zip=await JSZip.loadAsync(window.ShawarmaWorkbookTemplate,{base64:true});
    const detail=rows.map(r=>s.cells(r).map((v,j)=>j>=15&&j<=18?excelDate(v):v));
    const title=`${meta.client||db.event_info?.name||'Evento'} · ${db.event_info?.id||''}`;
