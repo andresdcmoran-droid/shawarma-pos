@@ -1034,6 +1034,60 @@ export class ShawarmaEventDO extends DurableObject {
       }
     }
 
+    // 21. POST /api/vault/archives/import (clean migration from Render preserving exact IDs & dates)
+    if (path === "/api/vault/archives/import" && method === "POST") {
+      try {
+        const body = await parseJsonBody(request, {});
+        const archives = Array.isArray(body.archives) ? body.archives : [];
+        let importedCount = 0;
+
+        for (const item of archives) {
+          if (!item || typeof item !== "object") continue;
+          const eventInfo = item.event_info && typeof item.event_info === "object"
+            ? item.event_info
+            : { id: item.id, name: item.name, created_at: item.date, timer: item.timer || null };
+          const rawId = String(eventInfo.id || item.id || `evt_${nowSec()}_${importedCount}`);
+          const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, "") || `evt_${nowSec()}_${importedCount}`;
+          const createdAt = eventInfo.created_at || item.date || nowIso();
+          const parsedMs = Date.parse(createdAt);
+          const updatedAt = Number.isFinite(parsedMs) ? parsedMs : Date.now();
+          const payload = {
+            event_info: eventInfo,
+            orders: Array.isArray(item.orders) ? item.orders : [],
+            deleted_orders: Array.isArray(item.deleted_orders) ? item.deleted_orders : [],
+          };
+          this.sql.exec(
+            `INSERT OR REPLACE INTO archives (id, file_name, created_at, updated_at, payload)
+             VALUES (?, ?, ?, ?, ?)`,
+            cleanId,
+            `backup_${cleanId}.json`,
+            createdAt,
+            updatedAt,
+            JSON.stringify(payload)
+          );
+          importedCount += 1;
+        }
+
+        let currentImported = false;
+        if (body.current_db && typeof body.current_db === "object" && body.current_db.event_info) {
+          const cur = body.current_db;
+          if (!Array.isArray(cur.orders)) cur.orders = [];
+          if (!Array.isArray(cur.deleted_orders)) cur.deleted_orders = [];
+          this.saveDb(cur);
+          this.broadcastEvent("event_reset", cur);
+          currentImported = true;
+        }
+
+        return jsonResponse({
+          status: "ok",
+          imported_archives: importedCount,
+          current_imported: currentImported,
+        });
+      } catch (err) {
+        return jsonResponse({ error: err.message }, 400);
+      }
+    }
+
     return jsonResponse({ error: "Ruta API no encontrada" }, 404);
   }
 }
